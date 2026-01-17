@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriChoice | Competition Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --gold: #e2b857; --navy: #0f172a; --glass: rgba(10, 15, 30, 0.95); --white: #ffffff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body, html { height: 100%; width: 100%; background: #000; overflow-x: hidden; scroll-behavior: smooth; }
+
+        /* PERSISTENT BG SLIDER */
+        #bg-slider { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; transition: background-image 1.5s ease-in-out; filter: brightness(0.35); background-image: url('https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80'); }
+
+        /* AUTH INTERFACE */
+        .auth-container { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .branding { text-align: center; margin-bottom: 30px; color: white; }
+        .branding h1 { font-size: 3rem; font-style: italic; font-weight: 300; }
+        .branding h1 span { color: var(--gold); font-weight: 800; font-style: normal; }
+        .branding p { color: var(--gold); letter-spacing: 5px; font-weight: 800; font-size: 0.8rem; margin-top: 10px; }
+
+        .auth-card { background: var(--glass); padding: 45px; border-radius: 4px; border-top: 5px solid var(--gold); width: 440px; color: white; box-shadow: 0 30px 60px rgba(0,0,0,0.8); position: relative; }
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.5s; }
+
+        input, select { width: 100%; padding: 14px; margin-bottom: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: white; outline: none; }
+        .btn { width: 100%; padding: 16px; border: 1px solid var(--gold); background: transparent; color: white; font-weight: 700; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
+        .btn:hover { background: var(--gold); color: var(--navy); }
+        .btn-gold { background: var(--gold); color: var(--navy); border: none; }
+
+        #otp-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e293b; padding: 30px; border: 2px solid var(--gold); z-index: 100; display: none; width: 85%; text-align: center; box-shadow: 0 0 100px #000; }
+        .close-otp { position: absolute; top: 10px; right: 15px; color: var(--gold); cursor: pointer; font-size: 1.5rem; font-weight: bold; }
+
+        /* SIDEBAR MENU */
+        #sidebar { position: fixed; left: -300px; top: 0; width: 300px; height: 100%; background: var(--navy); z-index: 3000; transition: 0.4s; border-right: 2px solid var(--gold); padding: 40px 20px; }
+        #sidebar.active { left: 0; }
+        .menu-link { display: block; padding: 15px; color: white; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.05); font-weight: 600; cursor: pointer; }
+        .menu-link:hover { color: var(--gold); background: rgba(255,255,255,0.05); }
+
+        /* DASHBOARD SECTION */
+        #dashboard { display: none; color: white; background: #050810; min-height: 100vh; animation: fadeIn 1s; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 40px; background: var(--navy); border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 1000; }
+        
+        .nav-left-group { display: flex; align-items: center; gap: 25px; }
+        .logo-text { font-size: 1.8rem; font-weight: bold; font-style: italic; }
+        .logo-text span { color: var(--gold); font-style: normal; font-weight: 900; }
+        .menu-btn { font-size: 1.5rem; color: var(--gold); cursor: pointer; }
+        .expert-section-btn { background: var(--gold); color: var(--navy); padding: 8px 18px; font-weight: bold; border: none; cursor: pointer; }
+
+        .nav-right-group { display: flex; align-items: center; gap: 15px; }
+        .profile-trigger { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .profile-img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); background: url('https://cdn-icons-png.flaticon.com/512/3135/3135715.png') center/cover; }
+        .logout-btn { color: var(--gold); background: none; border: 1px solid var(--gold); padding: 5px 12px; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+
+        .ribbon { display: flex; background: #0f172a; border-bottom: 1px solid #1e293b; }
+        .stat-box { flex: 1; padding: 25px; text-align: center; border-right: 1px solid #1e293b; transition: 0.3s; }
+        .stat-box:hover { background: rgba(226, 184, 87, 0.05); }
+        .stat-box h3 { color: var(--gold); font-size: 1.8rem; }
+        
+        .review-scroll { flex: 2; padding: 25px; overflow: hidden; background: rgba(0,0,0,0.2); border-left: 2px solid var(--gold); display: flex; align-items: center; }
+        .marquee-container { width: 100%; white-space: nowrap; overflow: hidden; }
+        .marquee-content { display: inline-block; animation: scroll-reviews 25s linear infinite; color: #cbd5e1; font-style: italic; }
+
+        /* EXPERT SECTION */
+        .expert-spotlight { height: 480px; background-size: cover; background-position: center; transition: 1.5s; position: relative; display: flex; flex-direction: column; justify-content: flex-end; background-image: url('https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80'); }
+        .expert-section-title { position: absolute; top: 30px; left: 40px; background: var(--gold); color: var(--navy); padding: 10px 25px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; }
+        .expert-card-container { display: flex; gap: 20px; padding: 40px; overflow-x: auto; width: 100%; scrollbar-width: none; z-index: 10; }
+        .expert-profile-card { min-width: 300px; background: rgba(10, 15, 30, 0.85); border: 1px solid rgba(226, 184, 87, 0.3); padding: 25px; backdrop-filter: blur(10px); cursor: pointer; transition: 0.3s; }
+        .expert-profile-card:hover { border-color: var(--gold); transform: scale(1.02); }
+        .stars { color: #facc15; margin-top: 10px; font-size: 0.9rem; }
+
+        .features-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 30px; padding: 60px 40px; }
+        .feature-item { text-align: center; cursor: pointer; transition: 0.4s; }
+        .feature-item i { font-size: 3.5rem; color: var(--gold); margin-bottom: 15px; display: block; }
+        .feature-item:hover { transform: translateY(-10px); }
+
+        .promo-gallery { height: 400px; position: relative; overflow: hidden; }
+        .promo-slide { height: 100%; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; transition: 1s; }
+        .promo-slide h2 { font-size: 3rem; background: rgba(0,0,0,0.7); padding: 30px 60px; border-left: 8px solid var(--gold); color: white; text-align: center; transition: 0.5s; }
+
+        /* FLOATING GROUP */
+        .float-group { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 20px; z-index: 2000; }
+        .ai-chat, .help-support { cursor: pointer; text-align: center; transition: 0.3s; }
+        .ai-chat i { color: var(--gold); animation: bounce 3s infinite; }
+        .help-support i { color: white; animation: bounce 3s infinite 0.5s; }
+
+        /* MODAL */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--navy); border: 2px solid var(--gold); width: 100%; max-width: 800px; padding: 40px; position: relative; color: white; max-height: 90vh; overflow-y: auto; }
+
+        /* CHAT UI */
+        #chat-area { height: 300px; overflow-y: auto; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 5px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px; border-radius: 4px; max-width: 80%; font-size: 0.9rem; }
+        .msg.bot { background: var(--gold); color: var(--navy); align-self: flex-start; }
+        .msg.user { background: rgba(255,255,255,0.1); color: white; align-self: flex-end; }
+
+        @keyframes scroll-reviews { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @media (max-width: 1024px) { body { zoom: 85%; } }
+        @media (max-width: 600px) { body { zoom: 60%; } .auth-card { width: 95%; } }
+    </style>
+</head>
+<body>
+
+    <div id="bg-slider"></div>
+
+    <div id="sidebar">
+        <span class="close-otp" onclick="toggleMenu()" style="top:20px; right:20px;">&times;</span>
+        <h2 style="color:var(--gold); margin-bottom:30px;">MENU</h2>
+        <div class="menu-link" onclick="openProfile()">Dashboard Home</div>
+        <div class="menu-link" onclick="openExpertSystem()">Hire Professionals</div>
+        <div class="menu-link" onclick="openTool('Safety Logic')">Safety Compliance</div>
+        <div class="menu-link" onclick="openTool('Instant Quote')">Instant Quotation</div>
+        <div class="menu-link" onclick="location.reload()">Sign Out</div>
+    </div>
+
+    <div class="auth-container" id="auth-screen">
+        <div class="branding"><h1><span>V</span>eri<span>C</span>hoice</h1><p>CONSTRUCTION PORTAL</p></div>
+        <div class="auth-card">
+            <div id="v-landing" class="view active">
+                <h2 style="text-align:center; margin-bottom:20px;">Welcome</h2>
+                <button class="btn btn-gold" style="margin-bottom:15px;" onclick="show('v-login')">Sign In</button>
+                <button class="btn" onclick="show('v-reg')">Create Account</button>
+            </div>
+            <div id="v-login" class="view">
+                <h2>Login</h2>
+                <input type="text" id="log-id" placeholder="Email Address">
+                <input type="password" id="log-pass" placeholder="Password">
+                <button class="btn btn-gold" onclick="checkLogin()">Enter Portal</button>
+                <p onclick="show('v-landing')" style="text-align:center; margin-top:15px; cursor:pointer; font-size:0.7rem;">Back</p>
+            </div>
+            <div id="v-reg" class="view">
+                <h2>Register</h2>
+                <input type="text" id="reg-name" placeholder="Full Name">
+                <input type="email" id="reg-contact" placeholder="Email Address">
+                <select id="reg-role">
+                    <option value="Client">Client / House Owner</option>
+                    <option value="Expert">Construction Expert</option>
+                </select>
+                <input type="password" id="reg-pass" placeholder="Password">
+                <button class="btn btn-gold" id="reg-btn" onclick="sendRealOTP()">Get Real OTP</button>
+                <p onclick="show('v-landing')" style="text-align:center; margin-top:15px; cursor:pointer; font-size:0.7rem;">Back</p>
+            </div>
+            <div id="otp-modal">
+                <span class="close-otp" onclick="closeOTP()">&times;</span>
+                <h3 style="color:var(--gold)">Verification</h3>
+                <input type="text" id="otp-code" placeholder="0000" style="text-align:center; letter-spacing:8px;">
+                <button class="btn btn-gold" onclick="verifyRealOTP()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <header class="top-bar">
+            <div class="nav-left-group">
+                <div class="logo-text"><span>V</span>eri<span>C</span>hoice</div>
+                <i class="fas fa-bars menu-btn" onclick="toggleMenu()"></i>
+                <button class="expert-section-btn" onclick="openExpertSystem()">EXPERTS SECTION</button>
+            </div>
+            <div class="nav-right-group">
+                <span id="user-display">User Name</span>
+                <div class="profile-img" onclick="openProfile()"></div>
+                <button class="logout-btn" onclick="location.reload()">LOGOUT</button>
+            </div>
+        </header>
+
+        <div class="ribbon">
+            <div class="stat-box"><h3>1,240</h3><p>Verified Clients</p></div>
+            <div class="stat-box"><h3>850</h3><p>Verified Experts</p></div>
+            <div class="stat-box"><h3>50</h3><p>Top Rankers</p></div>
+            <div class="stat-box"><h3>10k+</h3><p>Satisfied Customers</p></div>
+            <div class="review-scroll">
+                <div class="marquee-container">
+                    <div class="marquee-content">
+                        "VeriChoice saved me 20% on my home extension!" — ★★★★★ | "The AI Quote tool is a game changer." — ★★★★★ | "Verified experts you can trust." — ★★★★★
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="expert-spotlight" id="expert-bg">
+            <div class="expert-section-title">Top Experts of the Month</div>
+            <div class="expert-card-container" id="expert-container"></div>
+        </div>
+
+        <div class="features-row">
+            <div class="feature-item" onclick="openTool('Instant Quote')"><i class="fas fa-calculator"></i><h3>Instant Quote</h3></div>
+            <div class="feature-item" onclick="openTool('3D Design')"><i class="fas fa-cube"></i><h3>3D Design</h3></div>
+            <div class="feature-item" onclick="openTool('Safety Audit')"><i class="fas fa-shield-alt"></i><h3>Safety Audit</h3></div>
+            <div class="feature-item" onclick="openExpertSystem()"><i class="fas fa-users"></i><h3>Expert Match</h3></div>
+            <div class="feature-item" onclick="openTool('Project Docs')"><i class="fas fa-file-pdf"></i><h3>Project Docs</h3></div>
+        </div>
+
+        <div class="promo-gallery">
+            <div class="promo-slide" id="promo-img">
+                <h2 id="promo-text">PRECISION BUILT WITH VERI-AI</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-modal" class="modal" onclick="if(event.target.id==='main-modal')this.style.display='none'">
+        <div class="modal-content">
+            <span class="close-otp" onclick="document.getElementById('main-modal').style.display='none'">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <div class="float-group">
+        <div class="ai-chat" onclick="openAI()"><i class="fas fa-robot fa-4x"></i></div>
+        <div class="help-support" onclick="openSupport()"><i class="fas fa-mobile-alt fa-4x"></i></div>
+    </div>
+
+    <script>
+        const bgImages = ['https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80','https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80','https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?q=80'];
+        const promoQuotes = ["PRECISION BUILT WITH VERI-AI", "UK SAFETY COMPLIANT DESIGNS", "VERIFIED EXPERTS ON DEMAND"];
+        let currentIdx = 0;
+
+        // EXPERT DATA
+        const experts = [
+            { name: "James Miller", role: "Structural Engineer", cat: "Architects", img: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80" },
+            { name: "Elena Rossi", role: "Lead Architect", cat: "Architects", img: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80" },
+            { name: "David Chen", role: "Safety Officer", cat: "Safety", img: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80" },
+            { name: "Sarah Smith", role: "Main Builder", cat: "Builders", img: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80" }
+        ];
+
+        // AUTO SCROLL
+        setInterval(() => {
+            currentIdx = (currentIdx + 1) % bgImages.length;
+            document.getElementById('bg-slider').style.backgroundImage = `url(${bgImages[currentIdx]})`;
+            if(document.getElementById('dashboard').style.display === 'block') {
+                document.getElementById('expert-bg').style.backgroundImage = `url(${bgImages[currentIdx]})`;
+                document.getElementById('promo-img').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${bgImages[currentIdx]})`;
+                document.getElementById('promo-text').innerText = promoQuotes[currentIdx];
+            }
+        }, 5000);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+        function show(id) { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+        function checkLogin() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('bg-slider').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            renderExperts(experts);
+        }
+
+        function renderExperts(list) {
+            document.getElementById('expert-container').innerHTML = list.map(ex => `
+                <div class="expert-profile-card" onclick="openPortfolio('${ex.name}', '${ex.role}', '${ex.img}')">
+                    <img src="${ex.img}" style="width:100%; height:150px; object-fit:cover; margin-bottom:10px;">
+                    <h3>${ex.name}</h3><p>${ex.role}</p>
+                    <div class="stars">★★★★★ 5.0</div>
+                </div>`).join('');
+        }
+
+        // GIVE LIFE TO EXPERT OPTIONS
+        function openExpertSystem() {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<h2>Filter Verified Experts</h2>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:20px 0;">
+                    <button class="btn" onclick="filterEx('Architects')">Architects</button>
+                    <button class="btn" onclick="filterEx('Builders')">Builders</button>
+                    <button class="btn" onclick="filterEx('Safety')">Safety Experts</button>
+                    <button class="btn" onclick="renderExperts(experts); document.getElementById('main-modal').style.display='none'">Show All</button>
+                </div>`;
+        }
+        function filterEx(cat) {
+            const filtered = experts.filter(e => e.cat === cat);
+            renderExperts(filtered);
+            document.getElementById('main-modal').style.display = 'none';
+        }
+
+        // GIVE LIFE TO AI
+        function openAI() {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<h2>Veri-AI Virtual Assistant</h2>
+                <div id="chat-area"><div class="msg bot">Hello! I am Veri-AI. Ask me about UK safety regulations or project quotations.</div></div>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="ai-input" placeholder="Type project question..." style="margin:0;">
+                    <button class="btn btn-gold" style="width:100px; padding:10px;" onclick="sendAI()">Send</button>
+                </div>`;
+        }
+        function sendAI() {
+            const input = document.getElementById('ai-input');
+            const area = document.getElementById('chat-area');
+            if(!input.value) return;
+            area.innerHTML += `<div class="msg user">${input.value}</div>`;
+            setTimeout(() => {
+                area.innerHTML += `<div class="msg bot">Analyzing BuildingNexus rules... Based on your query "${input.value}", I recommend checking Structural Safety domain in our logic module.</div>`;
+                area.scrollTop = area.scrollHeight;
+            }, 1000);
+            input.value = "";
+        }
+
+        // GIVE LIFE TO SUPPORT
+        function openSupport() {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<h2>Live Support Desk</h2>
+                <p style="margin:20px 0;">Average wait time: <b>2 Minutes</b></p>
+                <div class="btn btn-gold" onclick="alert('Connecting...')">START LIVE CHAT</div>
+                <div class="btn" style="margin-top:10px;" onclick="alert('Emergency safety report filed.')">REPORT SAFETY ISSUE</div>`;
+        }
+
+        function openTool(t) {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<h2>${t}</h2><p style="margin-top:20px;">The <b>${t}</b> interface is loading project-specific parameters...</p>`;
+        }
+
+        function openPortfolio(name, role, img) {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<div style="text-align:center;">
+                <img src="${img}" style="width:120px; height:120px; border-radius:50%; border:2px solid var(--gold); object-fit:cover;">
+                <h2>${name}</h2><p>${role}</p>
+                <button class="btn btn-gold" style="margin-top:20px;">BOOK CONSULTATION</button>
+            </div>`;
+        }
+
+        function openProfile() {
+            const body = document.getElementById('modal-body');
+            document.getElementById('main-modal').style.display = 'flex';
+            body.innerHTML = `<h2>User Dashboard</h2><p>Project: BuildingNexus</p><p>Account Type: Innovator Visa Applicant</p>`;
+        }
+    </script>
+</body>
+</html>
